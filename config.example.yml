@@ -8,29 +8,39 @@ scan:
 
 document-types:
   invoice:
-    filename-pattern: "Invoice.*\\.pdf$"
+    required: true
+    filename-pattern: "Invoice-SOFT-\\d+-SAN-\\d{2}\\.\\d{4}\\.pdf$"   # Invoice-SOFT-<number>-SAN-MM.YYYY.pdf
 
   bank-statement-eur:
+    required: true
+    subfolder: "statements"
     filename-pattern: "cont_EURO\\.pdf$"
 
   bank-statement-ron:
+    required: true
+    subfolder: "statements"
     filename-pattern: "cont_RON\\.pdf$"
 
   travel-airplane:
-    subfolder-names: ["ariplane", "airplane"]
+    subfolder: "airplane"
     filename-pattern: ".*-avion\\.pdf$"
 
   travel-bus:
-    subfolder-names: ["bus", "autobuz"]
-    filename-pattern: ".*-autobuz\\.pdf$"
+    subfolder: "bus"
+    filename-pattern: ".*-bus\\.pdf$"
 
   travel-hotel:
-    subfolder-names: ["hotel"]
+    subfolder: "hotel"
     filename-pattern: ".*-hotel\\.pdf$"
 
   travel-train:
-    subfolder-names: ["tren"]
-    filename-pattern: ".*-tren\\.pdf$"
+    subfolder: "train"
+    filename-pattern: ".*-train\\.pdf$"
 
   transport:
-    filename-pattern: "(transport|tranport)_\\d+\\.pdf$"
+    subfolder: "expenses"
+    filename-pattern: "transport_\\d+\\.pdf$"
+
+  allowance:
+    required: true
+    filename-pattern: "allowance-\\d{2}\\.\\d{4}\\.xlsx$"   # allowance-MM.YYYY.xlsx, at month-folder root like invoice

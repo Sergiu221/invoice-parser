@@ -3,9 +3,11 @@ package org;
 import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 import org.config.ConfigLoader;
+import org.config.DocumentTypeRule;
 import org.config.ScanConfig;
 import org.scan.FolderScanner;
 import org.scan.ScanResult;
@@ -52,10 +54,36 @@ public class Main {
         .sorted(Comparator.comparing(Path::toString))
         .forEach(p -> System.out.println("  ? " + p));
 
-    if (config.strict() && !result.unmatched().isEmpty()) {
+    Set<String> matchedTypes =
+        result.matched().stream().map(ScannedFile::documentType).collect(Collectors.toSet());
+    var missingRequired =
+        config.documentTypes().stream()
+            .filter(DocumentTypeRule::required)
+            .filter(rule -> !matchedTypes.contains(rule.name()))
+            .map(
+                rule ->
+                    rule.subfolder() != null
+                        ? "folder: " + rule.subfolder()
+                        : "file: " + rule.name())
+            .distinct()
+            .sorted()
+            .toList();
+
+    System.out.println("Missing required: " + missingRequired.size());
+    missingRequired.forEach(name -> System.out.println("  ! " + name));
+
+    boolean hasStrictFailure = config.strict() && !result.unmatched().isEmpty();
+    boolean hasMissingRequired = !missingRequired.isEmpty();
+
+    if (hasStrictFailure) {
       result.unmatched().stream()
           .sorted(Comparator.comparing(Path::toString))
           .forEach(p -> System.err.println("ERROR: unexpected file or folder found: " + p));
+    }
+    if (hasMissingRequired) {
+      missingRequired.forEach(name -> System.err.println("ERROR: missing required " + name));
+    }
+    if (hasStrictFailure || hasMissingRequired) {
       System.exit(1);
     }
   }

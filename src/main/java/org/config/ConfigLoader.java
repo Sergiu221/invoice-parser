@@ -40,16 +40,10 @@ public class ConfigLoader {
     for (Map.Entry<String, Object> entry : documentTypesRaw.entrySet()) {
       Map<String, Object> rule = (Map<String, Object>) entry.getValue();
       Pattern filenamePattern = Pattern.compile((String) rule.get("filename-pattern"));
+      String subfolder = (String) rule.get("subfolder");
+      boolean required = (boolean) rule.getOrDefault("required", false);
 
-      List<String> subfolderNames = new ArrayList<>();
-      Object subfolderNamesRaw = rule.get("subfolder-names");
-      if (subfolderNamesRaw instanceof List<?> list) {
-        for (Object o : list) {
-          subfolderNames.add((String) o);
-        }
-      }
-
-      documentTypes.add(new DocumentTypeRule(entry.getKey(), filenamePattern, subfolderNames));
+      documentTypes.add(new DocumentTypeRule(entry.getKey(), filenamePattern, subfolder, required));
     }
 
     boolean strict = (boolean) scan.getOrDefault("strict", true);
