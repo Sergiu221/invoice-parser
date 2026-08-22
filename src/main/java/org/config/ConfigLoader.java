@@ -61,7 +61,8 @@ public class ConfigLoader {
       for (Object o : (List<?>) rule.get("keywords")) {
         keywords.add((String) o);
       }
-      transactionCategories.add(new CategoryRule(entry.getKey(), keywords));
+      boolean requiresMatch = (boolean) rule.getOrDefault("requires-match", true);
+      transactionCategories.add(new CategoryRule(entry.getKey(), keywords, requiresMatch));
     }
 
     return new ScanConfig(

@@ -62,9 +62,12 @@ transaction-classification:
 
   allowance:
     keywords: ["Diurna"]
+    requires-match: false   # allowance file is always attached, not received yet at submission time
 
   dividends:
     keywords: ["Dividente"]
+    requires-match: false   # owner payout, not a business expense
 
   taxes:
     keywords: ["Salariu", "BUGETUL DE STAT", "contributia asiguratorie"]
+    requires-match: false   # amounts come from the accountant, no receipt to attach

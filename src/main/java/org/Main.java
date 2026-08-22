@@ -15,12 +15,15 @@ import org.config.ConfigLoader;
 import org.enums.Currency;
 import org.invoice.dtos.ClassifiedTransaction;
 import org.invoice.dtos.DocumentTypeRule;
+import org.invoice.dtos.MatchOutcome;
 import org.invoice.dtos.ScanConfig;
 import org.invoice.dtos.ScanResult;
 import org.invoice.dtos.ScannedFile;
 import org.invoice.dtos.Transaction;
 import org.parse.StatementParser;
 import org.parse.TransactionClassifier;
+import org.reconcile.CountReceiptMatcher;
+import org.reconcile.ReconciliationChecker;
 import org.scan.FolderScanner;
 
 public class Main {
@@ -138,8 +141,32 @@ public class Main {
       System.out.println("Wrote CSV: " + csvPath);
     }
 
+    List<MatchOutcome> reconciliation =
+        ReconciliationChecker.check(
+            classified,
+            result.matched(),
+            config.transactionCategories(),
+            new CountReceiptMatcher());
+
+    System.out.println("Reconciliation:");
+    reconciliation.forEach(
+        o ->
+            System.out.println(
+                "  "
+                    + (o.satisfied() ? "OK  " : "MISSING ")
+                    + o.category()
+                    + ": "
+                    + o.transactionCount()
+                    + " transaction(s), "
+                    + o.fileCount()
+                    + " file(s)"));
+
+    List<MatchOutcome> unsatisfiedReconciliation =
+        reconciliation.stream().filter(o -> !o.satisfied()).toList();
+
     boolean hasStrictFailure = config.strict() && !result.unmatched().isEmpty();
     boolean hasMissingRequired = !missingRequired.isEmpty();
+    boolean hasUnreconciled = !unsatisfiedReconciliation.isEmpty();
 
     if (hasStrictFailure) {
       result.unmatched().stream()
@@ -149,7 +176,19 @@ public class Main {
     if (hasMissingRequired) {
       missingRequired.forEach(name -> System.err.println("ERROR: missing required " + name));
     }
-    if (hasStrictFailure || hasMissingRequired) {
+    if (hasUnreconciled) {
+      unsatisfiedReconciliation.forEach(
+          o ->
+              System.err.println(
+                  "ERROR: "
+                      + o.category()
+                      + " has "
+                      + o.transactionCount()
+                      + " transaction(s) but only "
+                      + o.fileCount()
+                      + " file(s)"));
+    }
+    if (hasStrictFailure || hasMissingRequired || hasUnreconciled) {
       System.exit(1);
     }
   }
