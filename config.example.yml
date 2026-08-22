@@ -1,0 +1,35 @@
+scan:
+  root: "C:/path/to/your/documents/folder"
+  month-folders:
+    pattern: "^\\d{2}\\.\\d{4}$"      # 04.2026, 05.2026, ...
+  extra-folders:
+    - "facturi"
+
+document-types:
+  invoice:
+    filename-pattern: "Invoice.*\\.pdf$"
+
+  bank-statement-eur:
+    filename-pattern: "cont_EURO\\.pdf$"
+
+  bank-statement-ron:
+    filename-pattern: "cont_RON\\.pdf$"
+
+  travel-airplane:
+    subfolder-names: ["ariplane", "airplane"]
+    filename-pattern: ".*-avion\\.pdf$"
+
+  travel-bus:
+    subfolder-names: ["bus", "autobuz"]
+    filename-pattern: ".*-autobuz\\.pdf$"
+
+  travel-hotel:
+    subfolder-names: ["hotel"]
+    filename-pattern: ".*-hotel\\.pdf$"
+
+  travel-train:
+    subfolder-names: ["tren"]
+    filename-pattern: ".*-tren\\.pdf$"
+
+  transport:
+    filename-pattern: "(transport|tranport)_\\d+\\.pdf$"
