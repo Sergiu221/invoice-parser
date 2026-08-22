@@ -1,5 +1,6 @@
 scan:
   root: "C:/path/to/your/documents/folder"
+  strict: true    # fail with an error if any file/folder doesn't match a known pattern
   month-folders:
     pattern: "^\\d{2}\\.\\d{4}$"      # 04.2026, 05.2026, ...
   extra-folders:

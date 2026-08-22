@@ -51,5 +51,12 @@ public class Main {
     result.unmatched().stream()
         .sorted(Comparator.comparing(Path::toString))
         .forEach(p -> System.out.println("  ? " + p));
+
+    if (config.strict() && !result.unmatched().isEmpty()) {
+      result.unmatched().stream()
+          .sorted(Comparator.comparing(Path::toString))
+          .forEach(p -> System.err.println("ERROR: unexpected file or folder found: " + p));
+      System.exit(1);
+    }
   }
 }

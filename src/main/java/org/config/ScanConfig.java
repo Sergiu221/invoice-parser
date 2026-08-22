@@ -8,7 +8,8 @@ public record ScanConfig(
     Path root,
     Pattern monthFolderPattern,
     List<String> extraFolders,
-    List<DocumentTypeRule> documentTypes) {
+    List<DocumentTypeRule> documentTypes,
+    boolean strict) {
 
   public boolean isMonthFolder(String folderName) {
     return monthFolderPattern.matcher(folderName).matches();

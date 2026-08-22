@@ -52,6 +52,8 @@ public class ConfigLoader {
       documentTypes.add(new DocumentTypeRule(entry.getKey(), filenamePattern, subfolderNames));
     }
 
-    return new ScanConfig(scanRoot, monthFolderPattern, extraFolders, documentTypes);
+    boolean strict = (boolean) scan.getOrDefault("strict", true);
+
+    return new ScanConfig(scanRoot, monthFolderPattern, extraFolders, documentTypes, strict);
   }
 }
