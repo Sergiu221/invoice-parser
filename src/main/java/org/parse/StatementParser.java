@@ -13,7 +13,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.text.PDFTextStripper;
-import org.invoice.dtos.Currency;
+import org.enums.Currency;
 import org.invoice.dtos.Transaction;
 
 /** Parses a Revolut Business account-statement PDF into its money-out transactions. */

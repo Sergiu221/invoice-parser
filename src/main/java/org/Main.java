@@ -10,7 +10,7 @@ import java.util.TreeMap;
 import java.util.stream.Collectors;
 import org.config.ConfigLoader;
 import org.invoice.dtos.ClassifiedTransaction;
-import org.invoice.dtos.Currency;
+import org.enums.Currency;
 import org.invoice.dtos.DocumentTypeRule;
 import org.invoice.dtos.ScanConfig;
 import org.invoice.dtos.ScanResult;
