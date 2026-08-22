@@ -7,8 +7,10 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
-import org.config.DocumentTypeRule;
-import org.config.ScanConfig;
+import org.invoice.dtos.DocumentTypeRule;
+import org.invoice.dtos.ScanConfig;
+import org.invoice.dtos.ScanResult;
+import org.invoice.dtos.ScannedFile;
 
 public class FolderScanner {
 
@@ -25,7 +27,7 @@ public class FolderScanner {
           continue;
         }
         String folderName = entry.getFileName().toString();
-        if (config.isMonthFolder(folderName) || config.isExtraFolder(folderName)) {
+        if (isMonthFolder(config, folderName) || isExtraFolder(config, folderName)) {
           scanDocumentFolder(entry, folderName, topLevelRules, subfolderRules, matched, unmatched);
         }
       }
@@ -48,12 +50,32 @@ public class FolderScanner {
     return new ScanResult(matched, unmatched);
   }
 
+  private static boolean isMonthFolder(ScanConfig config, String folderName) {
+    return config.monthFolderPattern().matcher(folderName).matches();
+  }
+
+  private static boolean isExtraFolder(ScanConfig config, String folderName) {
+    return config.extraFolders().stream().anyMatch(n -> n.equalsIgnoreCase(folderName));
+  }
+
+  private static boolean livesInSubfolder(DocumentTypeRule rule) {
+    return rule.subfolder() != null;
+  }
+
+  private static boolean matchesSubfolder(DocumentTypeRule rule, String folderName) {
+    return rule.subfolder() != null && rule.subfolder().equalsIgnoreCase(folderName);
+  }
+
+  private static boolean matchesFilename(DocumentTypeRule rule, String fileName) {
+    return rule.filenamePattern().matcher(fileName).matches();
+  }
+
   private static List<DocumentTypeRule> topLevelRules(ScanConfig config) {
-    return config.documentTypes().stream().filter(r -> !r.livesInSubfolder()).toList();
+    return config.documentTypes().stream().filter(r -> !livesInSubfolder(r)).toList();
   }
 
   private static List<DocumentTypeRule> subfolderRules(ScanConfig config) {
-    return config.documentTypes().stream().filter(DocumentTypeRule::livesInSubfolder).toList();
+    return config.documentTypes().stream().filter(FolderScanner::livesInSubfolder).toList();
   }
 
   private static void scanDocumentFolder(
@@ -85,7 +107,7 @@ public class FolderScanner {
       throws IOException {
     String subfolderName = subfolder.getFileName().toString();
     List<DocumentTypeRule> applicableRules =
-        subfolderRules.stream().filter(r -> r.matchesSubfolder(subfolderName)).toList();
+        subfolderRules.stream().filter(r -> matchesSubfolder(r, subfolderName)).toList();
 
     if (applicableRules.isEmpty()) {
       unmatched.add(subfolder);
@@ -112,7 +134,7 @@ public class FolderScanner {
       List<Path> unmatched) {
     String fileName = file.getFileName().toString();
     for (DocumentTypeRule rule : rules) {
-      if (rule.matchesFilename(fileName)) {
+      if (matchesFilename(rule, fileName)) {
         matched.add(new ScannedFile(file, rule.name(), monthFolder));
         return;
       }

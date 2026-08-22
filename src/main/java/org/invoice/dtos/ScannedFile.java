@@ -1,4 +1,4 @@
-package org.scan;
+package org.invoice.dtos;
 
 import java.nio.file.Path;
 

@@ -44,3 +44,27 @@ document-types:
   allowance:
     required: true
     filename-pattern: "allowance-\\d{2}\\.\\d{4}\\.xlsx$"   # allowance-MM.YYYY.xlsx, at month-folder root like invoice
+
+# Maps a transaction's merchant/description keywords to one of the document-type categories above.
+# A transaction matching none of these is reported as unclassified rather than guessed.
+transaction-classification:
+  travel-airplane:
+    keywords: ["Ryanair", "Wizz Air"]
+
+  travel-bus:
+    keywords: ["Flibtravel"]
+
+  travel-hotel:
+    keywords: ["Cityboxbrussels"]
+
+  transport:
+    keywords: ["Omv"]
+
+  allowance:
+    keywords: ["Diurna"]
+
+  dividends:
+    keywords: ["Dividente"]
+
+  taxes:
+    keywords: ["Salariu", "BUGETUL DE STAT", "contributia asiguratorie"]

@@ -9,6 +9,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
+import org.invoice.dtos.CategoryRule;
+import org.invoice.dtos.DocumentTypeRule;
+import org.invoice.dtos.ScanConfig;
 import org.yaml.snakeyaml.Yaml;
 
 public class ConfigLoader {
@@ -48,6 +51,20 @@ public class ConfigLoader {
 
     boolean strict = (boolean) scan.getOrDefault("strict", true);
 
-    return new ScanConfig(scanRoot, monthFolderPattern, extraFolders, documentTypes, strict);
+    Map<String, Object> transactionCategoriesRaw =
+        (Map<String, Object>)
+            root.getOrDefault("transaction-classification", new LinkedHashMap<>());
+    List<CategoryRule> transactionCategories = new ArrayList<>();
+    for (Map.Entry<String, Object> entry : transactionCategoriesRaw.entrySet()) {
+      Map<String, Object> rule = (Map<String, Object>) entry.getValue();
+      List<String> keywords = new ArrayList<>();
+      for (Object o : (List<?>) rule.get("keywords")) {
+        keywords.add((String) o);
+      }
+      transactionCategories.add(new CategoryRule(entry.getKey(), keywords));
+    }
+
+    return new ScanConfig(
+        scanRoot, monthFolderPattern, extraFolders, documentTypes, strict, transactionCategories);
   }
 }

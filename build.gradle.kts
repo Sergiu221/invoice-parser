@@ -11,12 +11,17 @@ application {
     mainClass.set("org.Main")
 }
 
+tasks.named<JavaExec>("run") {
+    jvmArgs = listOf("-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8")
+}
+
 repositories {
     mavenCentral()
 }
 
 dependencies {
     implementation("org.yaml:snakeyaml:2.3")
+    implementation("org.apache.pdfbox:pdfbox:3.0.3")
 
     testImplementation(platform("org.junit:junit-bom:6.0.0"))
     testImplementation("org.junit.jupiter:junit-jupiter")

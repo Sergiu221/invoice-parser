@@ -1,17 +1,24 @@
 package org;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 import org.config.ConfigLoader;
-import org.config.DocumentTypeRule;
-import org.config.ScanConfig;
+import org.invoice.dtos.ClassifiedTransaction;
+import org.invoice.dtos.Currency;
+import org.invoice.dtos.DocumentTypeRule;
+import org.invoice.dtos.ScanConfig;
+import org.invoice.dtos.ScanResult;
+import org.invoice.dtos.ScannedFile;
+import org.invoice.dtos.Transaction;
+import org.parse.StatementParser;
+import org.parse.TransactionClassifier;
 import org.scan.FolderScanner;
-import org.scan.ScanResult;
-import org.scan.ScannedFile;
 
 public class Main {
   static void main(String[] args) throws Exception {
@@ -71,6 +78,54 @@ public class Main {
 
     System.out.println("Missing required: " + missingRequired.size());
     missingRequired.forEach(name -> System.out.println("  ! " + name));
+
+    List<Transaction> transactions = new ArrayList<>();
+    for (ScannedFile file : result.matched()) {
+      Currency currency =
+          switch (file.documentType()) {
+            case "bank-statement-eur" -> Currency.EUR;
+            case "bank-statement-ron" -> Currency.RON;
+            default -> null;
+          };
+      if (currency != null) {
+        transactions.addAll(StatementParser.parseMoneyOut(file.path(), currency));
+      }
+    }
+
+    List<ClassifiedTransaction> classified =
+        transactions.stream()
+            .map(t -> TransactionClassifier.classify(t, config.transactionCategories()))
+            .toList();
+
+    System.out.println("Money-out transactions: " + classified.size());
+    classified.forEach(
+        c ->
+            System.out.println(
+                "  "
+                    + c.transaction().date()
+                    + "  "
+                    + c.transaction().moneyOut()
+                    + " "
+                    + c.transaction().currency()
+                    + "  "
+                    + (c.category() != null ? c.category() : "UNCLASSIFIED")
+                    + "  "
+                    + c.transaction().description()));
+
+    List<ClassifiedTransaction> unclassified =
+        classified.stream().filter(c -> c.category() == null).toList();
+    System.out.println("Unclassified transactions (please review): " + unclassified.size());
+    unclassified.forEach(
+        c ->
+            System.out.println(
+                "  ! "
+                    + c.transaction().date()
+                    + "  "
+                    + c.transaction().moneyOut()
+                    + " "
+                    + c.transaction().currency()
+                    + "  "
+                    + c.transaction().description()));
 
     boolean hasStrictFailure = config.strict() && !result.unmatched().isEmpty();
     boolean hasMissingRequired = !missingRequired.isEmpty();
