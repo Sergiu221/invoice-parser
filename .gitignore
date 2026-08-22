@@ -1,6 +1,7 @@
 .gradle
 build/
 config.yml
+*.csv
 !gradle/wrapper/gradle-wrapper.jar
 !**/src/main/**/build/
 !**/src/test/**/build/

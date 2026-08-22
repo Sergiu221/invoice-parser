@@ -1,5 +1,8 @@
 package org;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -9,8 +12,8 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 import org.config.ConfigLoader;
-import org.invoice.dtos.ClassifiedTransaction;
 import org.enums.Currency;
+import org.invoice.dtos.ClassifiedTransaction;
 import org.invoice.dtos.DocumentTypeRule;
 import org.invoice.dtos.ScanConfig;
 import org.invoice.dtos.ScanResult;
@@ -24,11 +27,14 @@ public class Main {
   static void main(String[] args) throws Exception {
     String configArg = "config.yml";
     String month = null;
+    String csvPath = null;
     for (String arg : args) {
       if (arg.startsWith("--month=")) {
         month = arg.substring("--month=".length());
       } else if (arg.startsWith("--config=")) {
         configArg = arg.substring("--config=".length());
+      } else if (arg.startsWith("--csv=")) {
+        csvPath = arg.substring("--csv=".length());
       } else {
         configArg = arg;
       }
@@ -98,34 +104,39 @@ public class Main {
             .toList();
 
     System.out.println("Money-out transactions: " + classified.size());
+    System.out.println("Date\tAmount\tCurrency\tCategory\tDescription");
     classified.forEach(
         c ->
             System.out.println(
-                "  "
-                    + c.transaction().date()
-                    + "  "
+                c.transaction().date()
+                    + "\t"
                     + c.transaction().moneyOut()
-                    + " "
+                    + "\t"
                     + c.transaction().currency()
-                    + "  "
+                    + "\t"
                     + (c.category() != null ? c.category() : "UNCLASSIFIED")
-                    + "  "
+                    + "\t"
                     + c.transaction().description()));
 
     List<ClassifiedTransaction> unclassified =
         classified.stream().filter(c -> c.category() == null).toList();
     System.out.println("Unclassified transactions (please review): " + unclassified.size());
+    System.out.println("Date\tAmount\tCurrency\tDescription");
     unclassified.forEach(
         c ->
             System.out.println(
-                "  ! "
-                    + c.transaction().date()
-                    + "  "
+                c.transaction().date()
+                    + "\t"
                     + c.transaction().moneyOut()
-                    + " "
+                    + "\t"
                     + c.transaction().currency()
-                    + "  "
+                    + "\t"
                     + c.transaction().description()));
+
+    if (csvPath != null) {
+      writeCsv(Path.of(csvPath), classified);
+      System.out.println("Wrote CSV: " + csvPath);
+    }
 
     boolean hasStrictFailure = config.strict() && !result.unmatched().isEmpty();
     boolean hasMissingRequired = !missingRequired.isEmpty();
@@ -141,5 +152,30 @@ public class Main {
     if (hasStrictFailure || hasMissingRequired) {
       System.exit(1);
     }
+  }
+
+  private static void writeCsv(Path path, List<ClassifiedTransaction> classified)
+      throws IOException {
+    StringBuilder csv = new StringBuilder();
+    csv.append((char) 0xFEFF); // UTF-8 BOM so Sheets/Excel recognize the encoding
+    csv.append("Date,Amount,Currency,Category,Description\r\n");
+    for (ClassifiedTransaction c : classified) {
+      csv.append(csvField(c.transaction().date().toString())).append(',');
+      csv.append(csvField(c.transaction().moneyOut().toString())).append(',');
+      csv.append(csvField(c.transaction().currency().toString())).append(',');
+      csv.append(csvField(c.category() != null ? c.category() : "UNCLASSIFIED")).append(',');
+      csv.append(csvField(c.transaction().description())).append("\r\n");
+    }
+    Files.writeString(path, csv.toString(), StandardCharsets.UTF_8);
+  }
+
+  private static String csvField(String value) {
+    if (value.contains(",")
+        || value.contains("\"")
+        || value.contains("\n")
+        || value.contains("\r")) {
+      return "\"" + value.replace("\"", "\"\"") + "\"";
+    }
+    return value;
   }
 }
