@@ -148,18 +148,39 @@ public class Main {
             config.transactionCategories(),
             new CountReceiptMatcher());
 
+    Map<String, List<ClassifiedTransaction>> classifiedByCategory =
+        classified.stream()
+            .filter(c -> c.category() != null)
+            .collect(Collectors.groupingBy(ClassifiedTransaction::category));
+
     System.out.println("Reconciliation:");
     reconciliation.forEach(
-        o ->
-            System.out.println(
-                "  "
-                    + (o.satisfied() ? "OK  " : "MISSING ")
-                    + o.category()
-                    + ": "
-                    + o.transactionCount()
-                    + " transaction(s), "
-                    + o.fileCount()
-                    + " file(s)"));
+        o -> {
+          System.out.println(
+              "  "
+                  + (o.satisfied() ? "OK  " : "MISSING ")
+                  + o.category()
+                  + ": "
+                  + o.transactionCount()
+                  + " transaction(s), "
+                  + o.fileCount()
+                  + " file(s)");
+          if (!o.satisfied()) {
+            classifiedByCategory
+                .getOrDefault(o.category(), List.of())
+                .forEach(
+                    c ->
+                        System.out.println(
+                            "      "
+                                + c.transaction().date()
+                                + "  "
+                                + c.transaction().moneyOut()
+                                + " "
+                                + c.transaction().currency()
+                                + "  "
+                                + c.transaction().description()));
+          }
+        });
 
     List<MatchOutcome> unsatisfiedReconciliation =
         reconciliation.stream().filter(o -> !o.satisfied()).toList();
@@ -178,15 +199,29 @@ public class Main {
     }
     if (hasUnreconciled) {
       unsatisfiedReconciliation.forEach(
-          o ->
-              System.err.println(
-                  "ERROR: "
-                      + o.category()
-                      + " has "
-                      + o.transactionCount()
-                      + " transaction(s) but only "
-                      + o.fileCount()
-                      + " file(s)"));
+          o -> {
+            System.err.println(
+                "ERROR: "
+                    + o.category()
+                    + " has "
+                    + o.transactionCount()
+                    + " transaction(s) but only "
+                    + o.fileCount()
+                    + " file(s)");
+            classifiedByCategory
+                .getOrDefault(o.category(), List.of())
+                .forEach(
+                    c ->
+                        System.err.println(
+                            "    "
+                                + c.transaction().date()
+                                + "  "
+                                + c.transaction().moneyOut()
+                                + " "
+                                + c.transaction().currency()
+                                + "  "
+                                + c.transaction().description()));
+          });
     }
     if (hasStrictFailure || hasMissingRequired || hasUnreconciled) {
       System.exit(1);
