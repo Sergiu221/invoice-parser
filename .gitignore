@@ -1,6 +1,8 @@
 .gradle
 build/
 config.yml
+lost-receipt.yml
+paid-from-personal.yml
 *.csv
 !gradle/wrapper/gradle-wrapper.jar
 !**/src/main/**/build/

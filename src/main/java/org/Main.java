@@ -11,15 +11,20 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.config.ConfigLoader;
+import org.config.LostReceiptLoader;
+import org.config.PersonalExpenseLoader;
 import org.enums.Currency;
 import org.invoice.dtos.ClassifiedTransaction;
 import org.invoice.dtos.DocumentTypeRule;
 import org.invoice.dtos.MatchOutcome;
+import org.invoice.dtos.PersonalExpense;
 import org.invoice.dtos.ScanConfig;
 import org.invoice.dtos.ScanResult;
 import org.invoice.dtos.ScannedFile;
 import org.invoice.dtos.Transaction;
+import org.invoice.dtos.TransactionOverride;
 import org.parse.StatementParser;
 import org.parse.TransactionClassifier;
 import org.reconcile.CountReceiptMatcher;
@@ -27,10 +32,15 @@ import org.reconcile.ReconciliationChecker;
 import org.scan.FolderScanner;
 
 public class Main {
+  private static final String LOST_RECEIPT = "lost-receipt";
+  private static final String PAID_FROM_PERSONAL = "paid-from-personal";
+
   static void main(String[] args) throws Exception {
     String configArg = "config.yml";
     String month = null;
     String csvPath = null;
+    String lostReceiptArg = "lost-receipt.yml";
+    String personalExpensesArg = "paid-from-personal.yml";
     for (String arg : args) {
       if (arg.startsWith("--month=")) {
         month = arg.substring("--month=".length());
@@ -38,12 +48,19 @@ public class Main {
         configArg = arg.substring("--config=".length());
       } else if (arg.startsWith("--csv=")) {
         csvPath = arg.substring("--csv=".length());
+      } else if (arg.startsWith("--lost-receipts=")) {
+        lostReceiptArg = arg.substring("--lost-receipts=".length());
+      } else if (arg.startsWith("--personal-expenses=")) {
+        personalExpensesArg = arg.substring("--personal-expenses=".length());
       } else {
         configArg = arg;
       }
     }
 
     ScanConfig config = ConfigLoader.load(Path.of(configArg));
+    List<TransactionOverride> lostReceipts = LostReceiptLoader.load(Path.of(lostReceiptArg));
+    List<PersonalExpense> personalExpenses =
+        PersonalExpenseLoader.load(Path.of(personalExpensesArg));
     ScanResult result;
     try {
       result = month != null ? FolderScanner.scanMonth(config, month) : FolderScanner.scan(config);
@@ -101,13 +118,22 @@ public class Main {
       }
     }
 
-    List<ClassifiedTransaction> classified =
+    List<ClassifiedTransaction> classifiedFromStatements =
         transactions.stream()
             .map(t -> TransactionClassifier.classify(t, config.transactionCategories()))
+            .map(c -> applyLostReceipt(c, lostReceipts))
             .toList();
 
+    List<ClassifiedTransaction> classifiedFromPersonal =
+        personalExpenses.stream()
+            .map(e -> new ClassifiedTransaction(e.toTransaction(), e.category(), PAID_FROM_PERSONAL))
+            .toList();
+
+    List<ClassifiedTransaction> classified =
+        Stream.concat(classifiedFromStatements.stream(), classifiedFromPersonal.stream()).toList();
+
     System.out.println("Money-out transactions: " + classified.size());
-    System.out.println("Date\tAmount\tCurrency\tCategory\tDescription");
+    System.out.println("Date\tAmount\tCurrency\tCategory\tStatus\tDescription");
     classified.forEach(
         c ->
             System.out.println(
@@ -118,6 +144,8 @@ public class Main {
                     + c.transaction().currency()
                     + "\t"
                     + (c.category() != null ? c.category() : "UNCLASSIFIED")
+                    + "\t"
+                    + (c.status() != null ? c.status() : "")
                     + "\t"
                     + c.transaction().description()));
 
@@ -141,15 +169,31 @@ public class Main {
       System.out.println("Wrote CSV: " + csvPath);
     }
 
+    List<ClassifiedTransaction> excused =
+        classified.stream().filter(c -> LOST_RECEIPT.equals(c.status())).toList();
+    if (!excused.isEmpty()) {
+      System.out.println("Excused from reconciliation (lost receipt): " + excused.size());
+      excused.forEach(c -> System.out.println("  " + describe(c)));
+    }
+
+    List<ClassifiedTransaction> owedToYou =
+        classified.stream().filter(c -> PAID_FROM_PERSONAL.equals(c.status())).toList();
+    if (!owedToYou.isEmpty()) {
+      System.out.println("Owed to you (paid from personal funds): " + owedToYou.size());
+      owedToYou.forEach(c -> System.out.println("  " + describe(c)));
+    }
+
+    List<ClassifiedTransaction> reconciliationInput =
+        classified.stream().filter(c -> !LOST_RECEIPT.equals(c.status())).toList();
     List<MatchOutcome> reconciliation =
         ReconciliationChecker.check(
-            classified,
+            reconciliationInput,
             result.matched(),
             config.transactionCategories(),
             new CountReceiptMatcher());
 
     Map<String, List<ClassifiedTransaction>> classifiedByCategory =
-        classified.stream()
+        reconciliationInput.stream()
             .filter(c -> c.category() != null)
             .collect(Collectors.groupingBy(ClassifiedTransaction::category));
 
@@ -168,17 +212,7 @@ public class Main {
           if (!o.satisfied()) {
             classifiedByCategory
                 .getOrDefault(o.category(), List.of())
-                .forEach(
-                    c ->
-                        System.out.println(
-                            "      "
-                                + c.transaction().date()
-                                + "  "
-                                + c.transaction().moneyOut()
-                                + " "
-                                + c.transaction().currency()
-                                + "  "
-                                + c.transaction().description()));
+                .forEach(c -> System.out.println("      " + describe(c)));
           }
         });
 
@@ -210,17 +244,7 @@ public class Main {
                     + " file(s)");
             classifiedByCategory
                 .getOrDefault(o.category(), List.of())
-                .forEach(
-                    c ->
-                        System.err.println(
-                            "    "
-                                + c.transaction().date()
-                                + "  "
-                                + c.transaction().moneyOut()
-                                + " "
-                                + c.transaction().currency()
-                                + "  "
-                                + c.transaction().description()));
+                .forEach(c -> System.err.println("    " + describe(c)));
           });
     }
     if (hasStrictFailure || hasMissingRequired || hasUnreconciled) {
@@ -228,16 +252,36 @@ public class Main {
     }
   }
 
+  private static ClassifiedTransaction applyLostReceipt(
+      ClassifiedTransaction classified, List<TransactionOverride> lostReceipts) {
+    return lostReceipts.stream()
+        .filter(o -> o.matches(classified.transaction()))
+        .findFirst()
+        .map(o -> classified.withStatus(o.status()))
+        .orElse(classified);
+  }
+
+  private static String describe(ClassifiedTransaction c) {
+    return c.transaction().date()
+        + "  "
+        + c.transaction().moneyOut()
+        + " "
+        + c.transaction().currency()
+        + "  "
+        + c.transaction().description();
+  }
+
   private static void writeCsv(Path path, List<ClassifiedTransaction> classified)
       throws IOException {
     StringBuilder csv = new StringBuilder();
     csv.append((char) 0xFEFF); // UTF-8 BOM so Sheets/Excel recognize the encoding
-    csv.append("Date,Amount,Currency,Category,Description\r\n");
+    csv.append("Date,Amount,Currency,Category,Status,Description\r\n");
     for (ClassifiedTransaction c : classified) {
       csv.append(csvField(c.transaction().date().toString())).append(',');
       csv.append(csvField(c.transaction().moneyOut().toString())).append(',');
       csv.append(csvField(c.transaction().currency().toString())).append(',');
       csv.append(csvField(c.category() != null ? c.category() : "UNCLASSIFIED")).append(',');
+      csv.append(csvField(c.status() != null ? c.status() : "")).append(',');
       csv.append(csvField(c.transaction().description())).append("\r\n");
     }
     Files.writeString(path, csv.toString(), StandardCharsets.UTF_8);

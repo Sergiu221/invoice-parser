@@ -10,10 +10,10 @@ public class TransactionClassifier {
   public static ClassifiedTransaction classify(Transaction transaction, List<CategoryRule> rules) {
     for (CategoryRule rule : rules) {
       if (matches(rule, transaction.description())) {
-        return new ClassifiedTransaction(transaction, rule.name());
+        return new ClassifiedTransaction(transaction, rule.name(), null);
       }
     }
-    return new ClassifiedTransaction(transaction, null);
+    return new ClassifiedTransaction(transaction, null, null);
   }
 
   private static boolean matches(CategoryRule rule, String description) {

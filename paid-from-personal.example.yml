@@ -1,0 +1,10 @@
+# Expenses paid out of your own pocket (personal card/cash) rather than the business account.
+# Unlike lost-receipt.yml, these have NO matching bank transaction to attach to - they're added
+# here by hand as their own line items, so the business books the expense and knows to reimburse
+# you. They go through normal reconciliation (they still need a receipt file on disk).
+
+- date: "2026-01-10"
+  amount: "18.00"
+  currency: "RON"
+  category: "transport"
+  description: "Fuel - personal card, reimburse"

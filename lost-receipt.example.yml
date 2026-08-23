@@ -1,0 +1,9 @@
+# Transactions that were paid from the business account but will never have a receipt attached
+# (e.g. the receipt was lost). These are excused from reconciliation entirely.
+#
+# Matched against a parsed transaction by exact date + amount + description, so copy those
+# three fields verbatim from the program's "Money-out transactions" output.
+
+- date: "2026-01-15"
+  amount: "42.50"
+  description: "Some Fuel Station"
