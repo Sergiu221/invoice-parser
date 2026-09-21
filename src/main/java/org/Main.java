@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -70,6 +71,15 @@ public class Main {
     List<TransactionOverride> lostReceipts = LostReceiptLoader.load(Path.of(lostReceiptArg));
     List<PersonalExpense> personalExpenses =
         PersonalExpenseLoader.load(Path.of(personalExpensesArg));
+    if (month != null) {
+      YearMonth targetMonth =
+          YearMonth.of(
+              Integer.parseInt(month.substring(3)), Integer.parseInt(month.substring(0, 2)));
+      personalExpenses =
+          personalExpenses.stream()
+              .filter(e -> YearMonth.from(e.date()).equals(targetMonth))
+              .toList();
+    }
     List<TransactionOverride> taxesPaid = TaxesPaidLoader.load(Path.of(taxesPaidArg));
     ScanResult result;
     try {
