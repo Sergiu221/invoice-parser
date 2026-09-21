@@ -58,7 +58,7 @@ transaction-classification:
     keywords: ["Cityboxbrussels"]
 
   transport:
-    keywords: ["Omv"]
+    keywords: ["Omv", "Rompetrol", "Mol"]
 
   allowance:
     keywords: ["Diurna"]
@@ -69,5 +69,5 @@ transaction-classification:
     requires-match: false   # owner payout, not a business expense
 
   taxes:
-    keywords: ["Salariu", "BUGETUL DE STAT", "contributia asiguratorie"]
+    keywords: ["Salariu", "BUGETUL DE STAT", "contributia asiguratorie", "IMPOZIT MICTRO", "IMPOZIT MICRO"]
     requires-match: false   # amounts come from the accountant, no receipt to attach
