@@ -15,6 +15,8 @@ import java.util.stream.Stream;
 import org.config.ConfigLoader;
 import org.config.LostReceiptLoader;
 import org.config.PersonalExpenseLoader;
+import org.email.EmailDraft;
+import org.email.EmailDraftBuilder;
 import org.enums.Currency;
 import org.invoice.dtos.ClassifiedTransaction;
 import org.invoice.dtos.DocumentTypeRule;
@@ -41,6 +43,7 @@ public class Main {
     String csvPath = null;
     String lostReceiptArg = "lost-receipt.yml";
     String personalExpensesArg = "paid-from-personal.yml";
+    String emailDraftPath = null;
     for (String arg : args) {
       if (arg.startsWith("--month=")) {
         month = arg.substring("--month=".length());
@@ -52,6 +55,8 @@ public class Main {
         lostReceiptArg = arg.substring("--lost-receipts=".length());
       } else if (arg.startsWith("--personal-expenses=")) {
         personalExpensesArg = arg.substring("--personal-expenses=".length());
+      } else if (arg.startsWith("--email-draft=")) {
+        emailDraftPath = arg.substring("--email-draft=".length());
       } else {
         configArg = arg;
       }
@@ -250,6 +255,25 @@ public class Main {
     if (hasStrictFailure || hasMissingRequired || hasUnreconciled) {
       System.exit(1);
     }
+
+    if (emailDraftPath != null) {
+      if (month == null) {
+        System.err.println("ERROR: --email-draft requires --month=");
+        System.exit(1);
+      }
+      EmailDraft draft = EmailDraftBuilder.build(month, excused, owedToYou, result.matched());
+      writeEmailDraft(Path.of(emailDraftPath), draft);
+      System.out.println("Wrote email draft: " + emailDraftPath);
+    }
+  }
+
+  private static void writeEmailDraft(Path path, EmailDraft draft) throws IOException {
+    StringBuilder out = new StringBuilder();
+    out.append("Subject: ").append(draft.subject()).append("\n\n");
+    out.append(draft.body()).append("\n\n");
+    out.append("Attachments:\n");
+    draft.attachments().forEach(p -> out.append("  ").append(p).append("\n"));
+    Files.writeString(path, out.toString(), StandardCharsets.UTF_8);
   }
 
   private static ClassifiedTransaction applyLostReceipt(

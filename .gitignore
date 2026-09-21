@@ -4,6 +4,7 @@ config.yml
 lost-receipt.yml
 paid-from-personal.yml
 *.csv
+email-draft*.txt
 !gradle/wrapper/gradle-wrapper.jar
 !**/src/main/**/build/
 !**/src/test/**/build/
