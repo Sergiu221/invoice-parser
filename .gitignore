@@ -3,6 +3,7 @@ build/
 config.yml
 lost-receipt.yml
 paid-from-personal.yml
+taxes-paid.yml
 *.csv
 email-draft*.txt
 !gradle/wrapper/gradle-wrapper.jar

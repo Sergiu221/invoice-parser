@@ -1,0 +1,10 @@
+# Transactions the accountant already knows about and doesn't need reported (e.g. their own
+# accounting-services fee). These are skipped entirely - not shown as unclassified, not in the
+# CSV, not in reconciliation, not in the email draft.
+#
+# Matched against a parsed transaction by exact date + amount + description, so copy those
+# three fields verbatim from the program's "Money-out transactions" output.
+
+- date: "2026-01-05"
+  amount: "500.00"
+  description: "Servicii Contabilitate"

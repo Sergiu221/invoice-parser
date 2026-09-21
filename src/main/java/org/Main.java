@@ -15,6 +15,7 @@ import java.util.stream.Stream;
 import org.config.ConfigLoader;
 import org.config.LostReceiptLoader;
 import org.config.PersonalExpenseLoader;
+import org.config.TaxesPaidLoader;
 import org.email.EmailDraft;
 import org.email.EmailDraftBuilder;
 import org.enums.Currency;
@@ -43,6 +44,7 @@ public class Main {
     String csvPath = null;
     String lostReceiptArg = "lost-receipt.yml";
     String personalExpensesArg = "paid-from-personal.yml";
+    String taxesPaidArg = "taxes-paid.yml";
     String emailDraftPath = null;
     for (String arg : args) {
       if (arg.startsWith("--month=")) {
@@ -55,6 +57,8 @@ public class Main {
         lostReceiptArg = arg.substring("--lost-receipts=".length());
       } else if (arg.startsWith("--personal-expenses=")) {
         personalExpensesArg = arg.substring("--personal-expenses=".length());
+      } else if (arg.startsWith("--taxes-paid=")) {
+        taxesPaidArg = arg.substring("--taxes-paid=".length());
       } else if (arg.startsWith("--email-draft=")) {
         emailDraftPath = arg.substring("--email-draft=".length());
       } else {
@@ -66,6 +70,7 @@ public class Main {
     List<TransactionOverride> lostReceipts = LostReceiptLoader.load(Path.of(lostReceiptArg));
     List<PersonalExpense> personalExpenses =
         PersonalExpenseLoader.load(Path.of(personalExpensesArg));
+    List<TransactionOverride> taxesPaid = TaxesPaidLoader.load(Path.of(taxesPaidArg));
     ScanResult result;
     try {
       result = month != null ? FolderScanner.scanMonth(config, month) : FolderScanner.scan(config);
@@ -121,6 +126,13 @@ public class Main {
       if (currency != null) {
         transactions.addAll(StatementParser.parseMoneyOut(file.path(), currency));
       }
+    }
+
+    int parsedCount = transactions.size();
+    transactions.removeIf(t -> taxesPaid.stream().anyMatch(o -> o.matches(t)));
+    int skippedCount = parsedCount - transactions.size();
+    if (skippedCount > 0) {
+      System.out.println("Skipped (accountant already has these): " + skippedCount);
     }
 
     List<ClassifiedTransaction> classifiedFromStatements =
