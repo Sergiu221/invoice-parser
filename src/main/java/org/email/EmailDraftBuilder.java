@@ -23,6 +23,7 @@ public class EmailDraftBuilder {
       String month,
       List<ClassifiedTransaction> lostReceipts,
       List<ClassifiedTransaction> paidFromPersonal,
+      List<ClassifiedTransaction> asDividend,
       List<ScannedFile> matchedFiles) {
 
     String monthName = RomanianMonths.name(month);
@@ -32,11 +33,12 @@ public class EmailDraftBuilder {
     body.append("Buna ziua,\n");
     body.append("Atasez facturile și costurile pentru luna ").append(monthName).append(".\n");
 
-    if (!lostReceipts.isEmpty() || !paidFromPersonal.isEmpty()) {
+    if (!lostReceipts.isEmpty() || !paidFromPersonal.isEmpty() || !asDividend.isEmpty()) {
       body.append("Mentiuni:\n");
       lostReceipts.forEach(c -> body.append("  am pierdut bonul pentru ").append(mentiune(c)));
       paidFromPersonal.forEach(
           c -> body.append("  am platit din contul personal pentru bonul ").append(mentiune(c)));
+      asDividend.forEach(c -> body.append("  ").append(dividendMention(c)));
     }
 
     body.append("\nIntrebari:\n  \n\n");
@@ -46,6 +48,23 @@ public class EmailDraftBuilder {
     List<java.nio.file.Path> attachments = matchedFiles.stream().map(ScannedFile::path).toList();
 
     return new EmailDraft(subject, body.toString(), attachments);
+  }
+
+  private static String dividendMention(ClassifiedTransaction c) {
+    String label = CATEGORY_LABELS.getOrDefault(c.category(), c.category());
+    return "plata "
+        + label
+        + " "
+        + c.transaction().description()
+        + " din data "
+        + c.transaction().date().format(DATE_FORMAT)
+        + " ("
+        + c.transaction().moneyOut()
+        + " "
+        + c.transaction().currency()
+        + ")"
+        + (c.note() != null ? " este " + c.note() : "")
+        + ", va rog sa o treceti ca dividend\n";
   }
 
   private static String mentiune(ClassifiedTransaction c) {

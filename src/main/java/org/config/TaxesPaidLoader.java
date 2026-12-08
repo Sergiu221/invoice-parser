@@ -14,8 +14,8 @@ import org.yaml.snakeyaml.Yaml;
 
 /**
  * Loads transactions the accountant already knows about and doesn't need reported (e.g. their own
- * "Servicii Contabilitate" fee), from a hand-edited YAML file. These are skipped entirely, not
- * just excused from reconciliation. The file is optional: no file just means nothing is skipped.
+ * "Servicii Contabilitate" fee), from a hand-edited YAML file. These are skipped entirely, not just
+ * excused from reconciliation. The file is optional: no file just means nothing is skipped.
  */
 public class TaxesPaidLoader {
 
@@ -43,7 +43,8 @@ public class TaxesPaidLoader {
               LocalDate.parse((String) row.get("date")),
               new BigDecimal((String) row.get("amount")),
               (String) row.get("description"),
-              STATUS));
+              STATUS,
+              null));
     }
     return overrides;
   }

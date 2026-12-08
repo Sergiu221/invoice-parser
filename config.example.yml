@@ -23,7 +23,7 @@ document-types:
 
   travel-airplane:
     subfolder: "airplane"
-    filename-pattern: ".*-avion\\.pdf$"
+    filename-pattern: ".*-avion(-\\d+)?\\.pdf$"
 
   travel-bus:
     subfolder: "bus"
@@ -35,7 +35,7 @@ document-types:
 
   travel-train:
     subfolder: "train"
-    filename-pattern: ".*-train\\.pdf$"
+    filename-pattern: ".*-tren(-\\d+)?\\.pdf$"
 
   transport:
     subfolder: "expenses"
@@ -55,7 +55,7 @@ transaction-classification:
     keywords: ["Flibtravel"]
 
   travel-hotel:
-    keywords: ["Cityboxbrussels"]
+    keywords: ["Cityboxbrussels","Cityboxantwerp"]
 
   transport:
     keywords: ["Omv", "Rompetrol", "Mol"]
@@ -69,5 +69,5 @@ transaction-classification:
     requires-match: false   # owner payout, not a business expense
 
   taxes:
-    keywords: ["Salariu", "BUGETUL DE STAT", "contributia asiguratorie", "IMPOZIT MICTRO", "IMPOZIT MICRO"]
+    keywords: ["Salariu", "BUGETUL DE STAT", "contributia asiguratorie", "IMPOZIT MICTRO", "IMPOZIT MICRO", "Servicii Contabilitate"]
     requires-match: false   # amounts come from the accountant, no receipt to attach

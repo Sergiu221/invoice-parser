@@ -1,0 +1,11 @@
+# Transactions paid from the business account that are really personal spending (e.g. food bought
+# on a flight) and that the accountant should book as dividends. These keep their category, are
+# excused from reconciliation, and are mentioned in the email draft with the optional note.
+#
+# Matched against a parsed transaction by exact date + amount + description, so copy those
+# three fields verbatim from the program's "Money-out transactions" output.
+
+- date: "2026-01-20"
+  amount: "6.50"
+  description: "Ryanair"
+  note: "mancare cumparata in avion"

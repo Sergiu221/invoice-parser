@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import org.config.AsDividendLoader;
 import org.config.ConfigLoader;
 import org.config.LostReceiptLoader;
 import org.config.PersonalExpenseLoader;
@@ -38,6 +39,7 @@ import org.scan.FolderScanner;
 public class Main {
   private static final String LOST_RECEIPT = "lost-receipt";
   private static final String PAID_FROM_PERSONAL = "paid-from-personal";
+  private static final String AS_DIVIDEND = "as-dividend";
 
   static void main(String[] args) throws Exception {
     String configArg = "config.yml";
@@ -46,6 +48,7 @@ public class Main {
     String lostReceiptArg = "lost-receipt.yml";
     String personalExpensesArg = "paid-from-personal.yml";
     String taxesPaidArg = "taxes-paid.yml";
+    String asDividendArg = "as-dividend.yml";
     String emailDraftPath = null;
     for (String arg : args) {
       if (arg.startsWith("--month=")) {
@@ -60,6 +63,8 @@ public class Main {
         personalExpensesArg = arg.substring("--personal-expenses=".length());
       } else if (arg.startsWith("--taxes-paid=")) {
         taxesPaidArg = arg.substring("--taxes-paid=".length());
+      } else if (arg.startsWith("--as-dividend=")) {
+        asDividendArg = arg.substring("--as-dividend=".length());
       } else if (arg.startsWith("--email-draft=")) {
         emailDraftPath = arg.substring("--email-draft=".length());
       } else {
@@ -81,6 +86,9 @@ public class Main {
               .toList();
     }
     List<TransactionOverride> taxesPaid = TaxesPaidLoader.load(Path.of(taxesPaidArg));
+    List<TransactionOverride> asDividend = AsDividendLoader.load(Path.of(asDividendArg));
+    List<TransactionOverride> manualOverrides =
+        Stream.concat(lostReceipts.stream(), asDividend.stream()).toList();
     ScanResult result;
     try {
       result = month != null ? FolderScanner.scanMonth(config, month) : FolderScanner.scan(config);
@@ -148,12 +156,13 @@ public class Main {
     List<ClassifiedTransaction> classifiedFromStatements =
         transactions.stream()
             .map(t -> TransactionClassifier.classify(t, config.transactionCategories()))
-            .map(c -> applyLostReceipt(c, lostReceipts))
+            .map(c -> applyOverride(c, manualOverrides))
             .toList();
 
     List<ClassifiedTransaction> classifiedFromPersonal =
         personalExpenses.stream()
-            .map(e -> new ClassifiedTransaction(e.toTransaction(), e.category(), PAID_FROM_PERSONAL))
+            .map(
+                e -> new ClassifiedTransaction(e.toTransaction(), e.category(), PAID_FROM_PERSONAL))
             .toList();
 
     List<ClassifiedTransaction> classified =
@@ -210,8 +219,17 @@ public class Main {
       owedToYou.forEach(c -> System.out.println("  " + describe(c)));
     }
 
+    List<ClassifiedTransaction> toBookAsDividend =
+        classified.stream().filter(c -> AS_DIVIDEND.equals(c.status())).toList();
+    if (!toBookAsDividend.isEmpty()) {
+      System.out.println("To be booked as dividend: " + toBookAsDividend.size());
+      toBookAsDividend.forEach(c -> System.out.println("  " + describe(c)));
+    }
+
     List<ClassifiedTransaction> reconciliationInput =
-        classified.stream().filter(c -> !LOST_RECEIPT.equals(c.status())).toList();
+        classified.stream()
+            .filter(c -> !LOST_RECEIPT.equals(c.status()) && !AS_DIVIDEND.equals(c.status()))
+            .toList();
     List<MatchOutcome> reconciliation =
         ReconciliationChecker.check(
             reconciliationInput,
@@ -283,7 +301,8 @@ public class Main {
         System.err.println("ERROR: --email-draft requires --month=");
         System.exit(1);
       }
-      EmailDraft draft = EmailDraftBuilder.build(month, excused, owedToYou, result.matched());
+      EmailDraft draft =
+          EmailDraftBuilder.build(month, excused, owedToYou, toBookAsDividend, result.matched());
       writeEmailDraft(Path.of(emailDraftPath), draft);
       System.out.println("Wrote email draft: " + emailDraftPath);
     }
@@ -298,12 +317,12 @@ public class Main {
     Files.writeString(path, out.toString(), StandardCharsets.UTF_8);
   }
 
-  private static ClassifiedTransaction applyLostReceipt(
-      ClassifiedTransaction classified, List<TransactionOverride> lostReceipts) {
-    return lostReceipts.stream()
+  private static ClassifiedTransaction applyOverride(
+      ClassifiedTransaction classified, List<TransactionOverride> overrides) {
+    return overrides.stream()
         .filter(o -> o.matches(classified.transaction()))
         .findFirst()
-        .map(o -> classified.withStatus(o.status()))
+        .map(classified::withOverride)
         .orElse(classified);
   }
 

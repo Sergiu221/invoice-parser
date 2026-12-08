@@ -43,7 +43,8 @@ public class LostReceiptLoader {
               LocalDate.parse((String) row.get("date")),
               new BigDecimal((String) row.get("amount")),
               (String) row.get("description"),
-              STATUS));
+              STATUS,
+              null));
     }
     return overrides;
   }
